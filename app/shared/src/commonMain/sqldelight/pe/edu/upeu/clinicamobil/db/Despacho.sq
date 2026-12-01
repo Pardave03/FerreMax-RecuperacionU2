@@ -1,0 +1,37 @@
+-- Base local de despachos. servidorId es null mientras el registro no existe en el servicio.
+CREATE TABLE despachoLocal (
+    localId INTEGER PRIMARY KEY AUTOINCREMENT,
+    servidorId INTEGER UNIQUE,
+    producto TEXT NOT NULL,
+    cantidad INTEGER NOT NULL,
+    almacen TEXT NOT NULL,
+    fechaDespacho TEXT NOT NULL,
+    destinatario TEXT NOT NULL,
+    estado TEXT NOT NULL,
+    pendiente INTEGER NOT NULL DEFAULT 0
+);
+
+selectPorFecha:
+SELECT * FROM despachoLocal WHERE fechaDespacho = ? ORDER BY localId;
+
+selectSincronizadosPorFecha:
+SELECT * FROM despachoLocal WHERE fechaDespacho = ? AND pendiente = 0 AND servidorId IS NOT NULL;
+
+selectPendientes:
+SELECT * FROM despachoLocal WHERE pendiente = 1 ORDER BY localId;
+
+-- Guarda lo que llegó del servicio. Si ya existe ese servidorId, lo actualiza (no duplica).
+upsertServidor:
+INSERT OR REPLACE INTO despachoLocal (servidorId, producto, cantidad, almacen, fechaDespacho, destinatario, estado, pendiente)
+VALUES (?, ?, ?, ?, ?, ?, ?, 0);
+
+-- Registro creado sin red: queda pendiente de envío.
+insertarPendiente:
+INSERT INTO despachoLocal (servidorId, producto, cantidad, almacen, fechaDespacho, destinatario, estado, pendiente)
+VALUES (NULL, ?, ?, ?, ?, ?, ?, 1);
+
+marcarEnviado:
+UPDATE despachoLocal SET servidorId = ?, pendiente = 0 WHERE localId = ?;
+
+eliminarPorServidorId:
+DELETE FROM despachoLocal WHERE servidorId = ?;

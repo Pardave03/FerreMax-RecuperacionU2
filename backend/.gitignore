@@ -1,0 +1,6 @@
+build/
+.gradle/
+.kotlin/
+server.log
+*.iml
+.idea/
